@@ -49,7 +49,20 @@ function selectOptions(){const opts=state.provinces.map(p=>'<option value="'+p.i
 //chunfeng
 function addDialogue(a,b,text){const d={day:state.day,a:a.name,b:b.name,text};state.dialogues.unshift(d);state.dialogues=state.dialogues.slice(0,60);log("NGOẠI GIAO",a.name+" và "+b.name+": "+text);}
 //chunfeng
-function negotiate(){const candidates=[];for(let i=0;i<34;i++)for(let j=i+1;j<34;j++){const a=state.provinces[i],b=state.provinces[j],r=a.relations[j];if(r>30&&r<88)candidates.push({a,b,r,score:(a.gdp+b.gdp)*Math.random()});}if(!candidates.length)return;const {a,b}=candidates[Math.floor(Math.random()*candidates.length)];const choices=[["đề xuất chia sẻ nguồn cung và logistics",3],["mời hợp tác đào tạo nhân lực",4],["thương lượng tuyến vận tải liên vùng",5],["đề nghị phối hợp ứng phó thiên tai",6],["bày tỏ lo ngại về cạnh tranh đầu tư",-3],["yêu cầu làm rõ tranh chấp nguồn lực",-5]];const [action,delta]=choices[Math.floor(Math.random()*choices.length)];const change=delta+(a.personality==="hợp tác"?2:0)+(b.personality==="thận trọng"?-1:0);a.relations[b.id]=b.relations[a.id]=clamp(a.relations[b.id]+change);addDialogue(a,b,a.name+" ("+a.personality+") "+action+". "+b.name+" phản hồi theo lợi ích địa phương; mức tin cậy thay đổi "+(change>=0?"+":"")+change+" điểm.");}
+async function requestAgentDialogue(a,b,action,baseChange){
+ const endpoint=localStorage.getItem("vps-ai-endpoint"),key=localStorage.getItem("vps-ai-key"),model=localStorage.getItem("vps-ai-model")||"gpt-4o-mini";
+ if(!endpoint||!key)return null;
+ const prompt="Bạn đang mô phỏng hai chính quyền tỉnh giả tưởng trong trò chơi Vietnam Province Sim. Hãy viết một đoạn hội thoại ngoại giao ngắn bằng tiếng Việt, dựa trên lợi ích kinh tế, ổn định và tính cách của hai tỉnh. Không khẳng định đây là phát ngôn thật. Trả về JSON hợp lệ duy nhất: {\"dialogue\":\"...\",\"relationChange\":số nguyên từ -8 đến 8}. Tỉnh A: "+JSON.stringify({name:a.name,personality:a.personality,gdp:a.gdp,stability:a.stability,food:a.food})+". Tỉnh B: "+JSON.stringify({name:b.name,personality:b.personality,gdp:b.gdp,stability:b.stability,food:b.food})+". Hành động: "+action+". Thay đổi quan hệ dự kiến: "+baseChange+".";
+ const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model,messages:[{role:"system",content:"Bạn là bộ máy nhân vật AI cho trò chơi mô phỏng. Tuân thủ đầu ra JSON."},{role:"user",content:prompt}],temperature:.7})});
+ if(!response.ok)throw new Error("API trả về HTTP "+response.status);
+ const data=await response.json();let raw=data.choices?.[0]?.message?.content||"";
+ raw=raw.replace(/^```(?:json)?|\```$/g,"").trim();
+ const parsed=JSON.parse(raw);
+ if(typeof parsed.dialogue!=="string")throw new Error("API không trả về dialogue hợp lệ");
+ return {dialogue:parsed.dialogue,change:clamp(Number(parsed.relationChange)||0,-8,8)};
+}
+//chunfeng
+async function negotiate(useApi=false){const candidates=[];for(let i=0;i<34;i++)for(let j=i+1;j<34;j++){const a=state.provinces[i],b=state.provinces[j],r=a.relations[j];if(r>30&&r<88)candidates.push({a,b,r,score:(a.gdp+b.gdp)*Math.random()});}if(!candidates.length)return;const {a,b}=candidates[Math.floor(Math.random()*candidates.length)];const choices=[["đề xuất chia sẻ nguồn cung và logistics",3],["mời hợp tác đào tạo nhân lực",4],["thương lượng tuyến vận tải liên vùng",5],["đề nghị phối hợp ứng phó thiên tai",6],["bày tỏ lo ngại về cạnh tranh đầu tư",-3],["yêu cầu làm rõ tranh chấp nguồn lực",-5]];const [action,delta]=choices[Math.floor(Math.random()*choices.length)];let change=delta+(a.personality==="hợp tác"?2:0)+(b.personality==="thận trọng"?-1:0),message=a.name+" ("+a.personality+") "+action+". "+b.name+" phản hồi theo lợi ích địa phương; mức tin cậy thay đổi "+(change>=0?"+":"")+change+" điểm.";if(useApi&&localStorage.getItem("vps-ai-key")){try{const ai=await requestAgentDialogue(a,b,action,change);if(ai){change=ai.change;message=ai.dialogue;}}catch(err){toast("API AI lỗi; dùng hội thoại mô phỏng mặc định.");}}a.relations[b.id]=b.relations[a.id]=clamp(a.relations[b.id]+change);addDialogue(a,b,message);}
 //chunfeng
 function simulateDay(){if(paused)return;state.day++;if(state.day>30){state.day=1;state.year++;}state.provinces.forEach(p=>{const growth=(p.infrastructure/100)*0.002+(p.stability/100)*0.001-Math.max(0,55-p.stability)*0.00008;p.gdp=Math.max(.1,p.gdp*(1+growth+(Math.random()-.48)*.001));p.budget=Math.max(0,p.budget+p.gdp*.002-p.military*.000002);p.food=clamp(p.food+(Math.random()-.48)*2);p.stability=clamp(p.stability+(p.food>40?.05:-.18)+(Math.random()-.5)*.4);if(Math.random()<.08){const options=["ưu tiên mở rộng hạ tầng","tăng dự trữ lương thực","thu hút đầu tư tư nhân","đẩy mạnh đào tạo kỹ thuật"];p.policy=options[Math.floor(Math.random()*options.length)];}});if(Math.random()<.7)negotiate();if(Math.random()<.12)autonomousAction();if(Math.random()<.06)resolveWar();save();renderAll();}
 //chunfeng
@@ -75,7 +88,7 @@ $("#pause-btn").onclick=()=>{paused=!paused;renderStats();};
 $("#reset-btn").onclick=()=>{if(confirm("Xóa trạng thái mô phỏng hiện tại và bắt đầu lại?")){state=initialState();paused=false;save();renderAll();toast("Đã khởi tạo thế giới mới.");}};
 $("#recruit-btn").onclick=()=>recruit(+$("mil-province").value,+$("#recruit-count").value);
 $("#war-btn").onclick=()=>declareWar(+$("war-a").value,+$("war-b").value);
-$("#diplomacy-now").onclick=()=>{for(let i=0;i<3;i++)negotiate();renderAll();toast("Đã tạo 3 vòng đàm phán.");};
+$("#diplomacy-now").onclick=async()=>{for(let i=0;i<3;i++)await negotiate(true);renderAll();toast("Đã tạo 3 vòng đàm phán.");};
 $("#military-refresh").onclick=renderMilitary;
 $("#clear-log").onclick=()=>{state.events=[];save();renderEvents();};
 $("#relation-search").addEventListener("input",renderDiplomacy);
