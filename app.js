@@ -43,7 +43,40 @@ function provinceCenter(id){const layer=geoLayer?.getLayers().find(l=>l.feature?
 //chunfeng
 function renderFrontlines(){if(!frontLayer)return;frontLayer.clearLayers();const palette=["#e05a47","#3478d4","#d49b2a","#8b5cf6","#0f9d83","#c04483"];state.wars.forEach(w=>{const attacker=Number(w.attacker??w.ai),defender=Number(w.defender??w.bi),cells=controlCells[defender]||[];if(!cells.length||!w.progress)return;const a=provinceCenter(attacker),d=provinceCenter(defender),dx=d.lng-a.lng,dy=d.lat-a.lat,ordered=[...cells].sort((p,q)=>((p.lng-d.lng)*dx+(p.lat-d.lat)*dy)-((q.lng-d.lng)*dx+(q.lat-d.lat)*dy));const count=Math.max(0,Math.min(ordered.length,Math.floor(ordered.length*w.progress/100)));const color=palette[attacker%palette.length];for(let i=0;i<count;i++){const c=ordered[i];L.circleMarker([c.lat,c.lng],{radius:5.2,stroke:false,fillColor:color,fillOpacity:.92,interactive:false}).addTo(frontLayer);}});}
 //chunfeng
-function initMap(){if(!window.L){$("#map-status").textContent="Không tải được thư viện bản đồ.";return;}map=L.map("map",{zoomControl:true,scrollWheelZoom:true}).setView([16.2,107.8],5);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:12,attribution:'© OpenStreetMap'}).addTo(map);fetch("https://www.geoboundaries.org/api/current/gbOpen/VNM/ADM1/").then(r=>r.json()).then(meta=>fetch(meta.gjDownloadURL)).then(r=>r.json()).then(gj=>{gj.features.forEach(f=>{const n=(f.properties.shapeName||f.properties.shapeName_EN||"").toLowerCase();const p=state.provinces.find(x=>n.includes(x.name.toLowerCase())||x.name.toLowerCase().includes(n));if(p)f.properties.__id=p.id;});geoLayer=L.geoJSON(gj,{style:styleFeature,onEachFeature:(f,l)=>{const p=state.provinces.find(x=>x.id===f.properties.__id);if(p){l.bindTooltip(p.name);l.on("click",()=>{detail(p);});}}}).addTo(map);buildControlCells(gj.features);frontLayer=L.layerGroup().addTo(map);renderFrontlines();map.fitBounds(geoLayer.getBounds());mapReady=true;$("#map-status").textContent="Địa giới từ geoBoundaries · OpenStreetMap";}).catch(()=>{$("#map-status").textContent="Không tải được lớp địa giới; dùng danh sách tỉnh bên dưới.";});setTimeout(()=>map.invalidateSize(),300);}
+async function initMap(){
+ if(!window.L){$("#map-status").textContent="Không tải được thư viện Leaflet.";return;}
+ map=L.map("map",{zoomControl:true,scrollWheelZoom:true}).setView([16.2,107.8],5);
+ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:14,attribution:'© OpenStreetMap'}).addTo(map);
+ $("#map-status").textContent="Đang tải ranh giới 34 tỉnh/thành…";
+ const folders=["1_thu_%C4%91o_ha_noi","13_hai_phong","10_tinh_quang_ninh","12_tinh_bac_ninh","14_tinh_hung_yen","15_tinh_ninh_binh","11_tinh_phu_tho","8_tinh_thai_nguyen","3_tinh_tuyen_quang","4_tinh_lao_cai","6_tinh_lai_chau","5_tinh_%C4%91ien_bien","7_tinh_son_la","2_tinh_cao_bang","9_tinh_lang_son","16_tinh_thanh_hoa","17_tinh_nghe_an","18_tinh_ha_tinh","19_tinh_quang_tri","20_hue","21_%C4%91a_nang","22_tinh_quang_ngai","24_tinh_gia_lai","25_tinh_%C4%91ak_lak","23_tinh_khanh_hoa","26_tinh_lam_%C4%91ong","28_tinh_%C4%91ong_nai","29_ho_chi_minh","27_tinh_tay_ninh","31_tinh_%C4%91ong_thap","30_tinh_vinh_long","32_tinh_an_giang","33_can_tho","34_tinh_ca_mau"];
+ const base="https://raw.githubusercontent.com/thanglequoc/vietnamese-provinces-database/master/dataset-generation-scripts/resources/gis/geojson_11Mar2026/";
+ try{
+  const results=await Promise.all(folders.map(async(folder,id)=>{
+   const response=await fetch(base+folder+"/province.geojson");
+   if(!response.ok)throw new Error("GeoJSON tỉnh ID "+id+" HTTP "+response.status);
+   const data=await response.json();
+   if(!data.features||!data.features.length)throw new Error("GeoJSON rỗng tại tỉnh ID "+id);
+   return data.features.map(feature=>({...feature,properties:{...(feature.properties||{}),__id:id}}));
+  }));
+  const features=results.flat();
+  if(features.length!==34)throw new Error("Số địa giới không đủ: "+features.length+"/34");
+  const gj={type:"FeatureCollection",features};
+  geoLayer=L.geoJSON(gj,{style:styleFeature,onEachFeature:(f,l)=>{
+   const p=state.provinces[f.properties.__id];
+   if(p){l.bindTooltip(p.name);l.on("click",()=>{detail(p);});}
+  }}).addTo(map);
+  buildControlCells(features);
+  frontLayer=L.layerGroup().addTo(map);
+  renderFrontlines();
+  map.fitBounds(geoLayer.getBounds(),{padding:[12,12]});
+  mapReady=true;
+  $("#map-status").textContent="Đã tải đủ địa giới 34 tỉnh/thành · OSM";
+ }catch(error){
+  console.error("Province boundary loading failed:",error);
+  $("#map-status").textContent="Lỗi tải địa giới 34 tỉnh. Bản đồ nền vẫn hoạt động.";
+ }
+ setTimeout(()=>map.invalidateSize(),300);
+}
 //chunfeng
 function renderDirectory(){$("#province-directory").innerHTML=state.provinces.map(provinceCard).join("");}
 //chunfeng
@@ -118,7 +151,6 @@ function initHiddenCheatTrigger(){const trigger=$("#glitch-trigger");trigger.add
 //chunfeng
 function switchTab(name){$$(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));$$(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));if(name==="map"&&map)setTimeout(()=>map.invalidateSize(),150);}
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)switchTab(b.dataset.tab);});
-$("#jump-provinces").onclick=()=>{switchTab("map");$("#province-directory").scrollIntoView({behavior:"smooth",block:"start"});};
 document.addEventListener("click",e=>{const goto=e.target.closest("[data-goto]");if(goto)switchTab(goto.dataset.goto);const card=e.target.closest("[data-id]");if(card){const p=state.provinces[+card.dataset.id];if(p){switchTab("map");detail(p);}}const act=e.target.closest("[data-action]");if(act){const id=selected;({invest:()=>invest(id),food:()=>aid(id),recruit:()=>recruit(id,1000),treaty:()=>proposeTreaty(id)})[act.dataset.action]?.();}});
 $("#sort-provinces").addEventListener("change",renderOverview);
 $("#pause-btn").onclick=()=>{paused=!paused;renderStats();};
