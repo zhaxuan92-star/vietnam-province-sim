@@ -94,13 +94,13 @@ function proposeTreaty(id){const a=state.provinces[id],b=state.provinces.filter(
 //chunfeng
 function declareWar(ai,bi,force=false){if(ai===bi)return toast("Không thể mở chiến dịch với chính mình.");if(state.wars.some(w=>(Number(w.attacker??w.ai)===ai&&Number(w.defender??w.bi)===bi)||(Number(w.attacker??w.ai)===bi&&Number(w.defender??w.bi)===ai)))return toast("Hai tỉnh đã có mặt trận.");const a=state.provinces[ai],b=state.provinces[bi];if(a.military<500)return toast("Bên tiến công cần ít nhất 500 quân.");if(a.relations[bi]>65&&!force)return toast("Quan hệ còn tốt; chưa có lý do xung đột.");state.wars.push({ai,bi,attacker:ai,defender:bi,a:a.name,b:b.name,day:state.day,status:"lực lượng đang triển khai; chưa chiếm được đất",lossA:0,lossB:0,progress:0,supply:72,attackOrder:0});a.relations[bi]=b.relations[ai]=clamp(a.relations[bi]-35);log("MỞ CHIẾN DỊCH",a.name+" mở chiến dịch quân sự tại biên giới "+b.name+". Lãnh thổ chỉ đổi quyền kiểm soát khi tiền tuyến tiến lên.");renderAll();}
 //chunfeng
-const DEFAULT_UI={overview:false,map:true,economy:false,diplomacy:false,military:false,events:false,provinceList:false,details:false};
+const DEFAULT_UI={overview:true,map:true,economy:true,diplomacy:true,military:true,events:true,provinceList:true,details:true};
 //chunfeng
-function getUiPrefs(){try{return {...DEFAULT_UI,...JSON.parse(localStorage.getItem("vps-ui-prefs")||"{}")};}catch(e){return {...DEFAULT_UI};}}
+function getUiPrefs(){return {...DEFAULT_UI};}
 //chunfeng
 let uiPrefs=getUiPrefs(),glitchClicks=0,glitchReset=null;
 //chunfeng
-function applyUiPrefs(){Object.keys(DEFAULT_UI).forEach(k=>{const el=k==="provinceList"?$("#province-directory"):k==="details"?$("#province-detail"):k==="map"?$("#panel-map"):$("#panel-"+k);if(el)el.classList.toggle("feature-hidden",!uiPrefs[k]);const tab=$('.tab[data-tab="'+k+'"]');if(tab)tab.classList.toggle("feature-hidden",!uiPrefs[k]);});if(map)setTimeout(()=>map.invalidateSize(),120);}
+function applyUiPrefs(){$(".feature-hidden").forEach(el=>el.classList.remove("feature-hidden"));if(map)setTimeout(()=>map.invalidateSize(),120);}
 //chunfeng
 function openSettings(){const box=$("#settings-drawer");box.classList.toggle("open");}
 //chunfeng
@@ -118,17 +118,15 @@ function initHiddenCheatTrigger(){const trigger=$("#glitch-trigger");trigger.add
 //chunfeng
 function switchTab(name){$$(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));$$(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));if(name==="map"&&map)setTimeout(()=>map.invalidateSize(),150);}
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)switchTab(b.dataset.tab);});
+$("#jump-provinces").onclick=()=>{switchTab("map");$("#province-directory").scrollIntoView({behavior:"smooth",block:"start"});};
 document.addEventListener("click",e=>{const goto=e.target.closest("[data-goto]");if(goto)switchTab(goto.dataset.goto);const card=e.target.closest("[data-id]");if(card){const p=state.provinces[+card.dataset.id];if(p){switchTab("map");detail(p);}}const act=e.target.closest("[data-action]");if(act){const id=selected;({invest:()=>invest(id),food:()=>aid(id),recruit:()=>recruit(id,1000),treaty:()=>proposeTreaty(id)})[act.dataset.action]?.();}});
 $("#sort-provinces").addEventListener("change",renderOverview);
 $("#pause-btn").onclick=()=>{paused=!paused;renderStats();};
 $("#reset-btn").onclick=()=>{if(confirm("Xóa trạng thái mô phỏng hiện tại và bắt đầu lại?")){state=initialState();paused=false;save();renderAll();toast("Đã khởi tạo thế giới mới.");}};
-$("#ui-toggle").onclick=()=>openSettings();
-$("#settings-close").onclick=()=>$("#settings-drawer").classList.remove("open");
-$("#settings-options").addEventListener("change",e=>{const k=e.target.dataset.uiPref;if(!k)return;uiPrefs[k]=e.target.checked;localStorage.setItem("vps-ui-prefs",JSON.stringify(uiPrefs));applyUiPrefs();});
 $("#glitch-trigger").onclick=null;initHiddenCheatTrigger();
 $("#cheat-close").onclick=()=>$("#cheat-modal").classList.remove("open");
 $("#cheat-form").addEventListener("submit",e=>{e.preventDefault();const input=$("#cheat-input"),out=$("#cheat-output");out.textContent=runCheatCommand(input.value);input.value="";});
 $("#military-refresh").onclick=renderMilitary;
 $("#clear-log").onclick=()=>{state.events=[];save();renderEvents();};
 $("#relation-search").addEventListener("input",renderDiplomacy);
-selectOptions();buildSettings();applyUiPrefs();document.body.classList.add("compact-mode");initMap();renderAll();log("KHỞI TẠO","Thế giới mô phỏng được khởi tạo với 34 chính quyền cấp tỉnh. Các chỉ số ban đầu là dữ liệu gameplay ước tính.");timer=setInterval(simulateDay,5000);
+selectOptions();applyUiPrefs();document.body.classList.add("compact-mode");initMap();renderAll();log("KHỞI TẠO","Thế giới mô phỏng được khởi tạo với 34 chính quyền cấp tỉnh. Các chỉ số ban đầu là dữ liệu gameplay ước tính.");timer=setInterval(simulateDay,5000);
