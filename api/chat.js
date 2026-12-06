@@ -1,6 +1,6 @@
 //chunfeng
 // Vercel Serverless Function: giữ API key ở phía máy chủ, không gửi xuống trình duyệt.
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const messages = Array.isArray(req.body?.messages) ? req.body.messages : [];
+    const messages = Array.isArray(req.body && req.body.messages) ? req.body.messages : [];
     if (!messages.length || messages.length > 10) {
       return res.status(400).json({ error: "Danh sách messages không hợp lệ." });
     }
@@ -25,8 +25,8 @@ export default async function handler(req, res) {
         "Authorization": "Bearer " + apiKey
       },
       body: JSON.stringify({
-        model,
-        messages,
+        model: model,
+        messages: messages,
         temperature: 0.7,
         max_tokens: 350
       })
@@ -35,7 +35,7 @@ export default async function handler(req, res) {
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
       return res.status(upstream.status).json({
-        error: payload.error?.message || "Nhà cung cấp AI từ chối yêu cầu."
+        error: (payload.error && payload.error.message) || "Nhà cung cấp AI từ chối yêu cầu."
       });
     }
 
@@ -43,4 +43,4 @@ export default async function handler(req, res) {
   } catch (error) {
     return res.status(500).json({ error: "Không thể kết nối dịch vụ AI." });
   }
-}
+};
