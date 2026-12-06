@@ -7,7 +7,8 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
-<button id="ui-toggle" class="ui-toggle" type="button" aria-label="Cài đặt giao diện">⚙ Cài đặt</button>\n<header class="topbar"><div><div class="eyebrow">WORLD SIMULATION ENGINE</div><h1>VIETNAM <span>PROVINCE SIM</span></h1></div><div class="top-actions"><span id="sim-status" class="status live">● ĐANG MÔ PHỎNG</span><button id="pause-btn" class="btn secondary">Tạm dừng</button><button id="reset-btn" class="btn danger">Đặt lại</button></div></header>
+<button id="ui-toggle" class="ui-toggle" type="button" aria-label="Cài đặt giao diện">⚙ Cài đặt</button>
+<header class="topbar"><div><div class="eyebrow">WORLD SIMULATION ENGINE</div><h1>VIETNAM <span>PROVINCE SIM</span></h1></div><div class="top-actions"><span id="sim-status" class="status live">● ĐANG MÔ PHỎNG</span><button id="pause-btn" class="btn secondary">Tạm dừng</button><button id="reset-btn" class="btn danger">Đặt lại</button></div></header>
 <main>
 <section class="stats-grid" id="world-stats"></section>
 <nav class="tabs" id="tabs"><button class="tab" data-tab="overview">Tổng quan</button><button class="tab active" data-tab="map">Bản đồ chiến sự</button><button class="tab" data-tab="economy">Kinh tế</button><button class="tab" data-tab="diplomacy">Ngoại giao & AI</button><button class="tab" data-tab="military">Quốc phòng</button><button class="tab" data-tab="events">Nhật ký</button></nav>
@@ -22,6 +23,9 @@
 <section id="panel-events" class="panel"><div class="section-head"><div><div class="eyebrow">LỊCH SỬ THẾ GIỚI</div><h2>Nhật ký sự kiện</h2></div><button id="clear-log" class="btn secondary">Xóa nhật ký hiển thị</button></div><div id="event-feed" class="feed"></div></section>
 </main>
 <footer><span>VIETNAM PROVINCE SIM · SANDBOX 0.1</span><span>Dữ liệu kinh tế/dân số là giá trị khởi tạo mô phỏng, không phải số liệu hành chính chính thức.</span></footer>
-<button id="glitch-trigger" class="glitch-trigger" type="button" aria-label="�">�</button>\n<aside id="settings-drawer" class="settings-drawer"><div class="settings-head"><strong>Cài đặt hiển thị</strong><button id="settings-close" class="icon-close" type="button">×</button></div><p class="small muted">Chỉ bật những bảng bạn muốn xem. Chỉ số tổng quan luôn được giữ lại.</p><div id="settings-options"></div></aside>\n<section id="cheat-modal" class="cheat-modal"><div class="cheat-window"><div class="settings-head"><strong>★ CHEAT CONSOLE</strong><button id="cheat-close" class="icon-close" type="button">×</button></div><p class="small">Nhập lệnh. ID tỉnh bắt đầu từ 0.</p><div id="cheat-output" class="cheat-output"></div><form id="cheat-form"><input id="cheat-input" autocomplete="off" spellcheck="false" placeholder="Ví dụ: war 6 0"><button class="btn primary" type="submit">Chạy lệnh</button></form></div></section>\n<div id="toast" class="toast"></div>
+<button id="glitch-trigger" class="glitch-trigger" type="button" aria-label="�">�</button>
+<aside id="settings-drawer" class="settings-drawer"><div class="settings-head"><strong>Cài đặt hiển thị</strong><button id="settings-close" class="icon-close" type="button">×</button></div><p class="small muted">Chỉ bật những bảng bạn muốn xem. Chỉ số tổng quan luôn được giữ lại.</p><div id="settings-options"></div></aside>
+<section id="cheat-modal" class="cheat-modal"><div class="cheat-window"><div class="settings-head"><strong>★ CHEAT CONSOLE</strong><button id="cheat-close" class="icon-close" type="button">×</button></div><p class="small">Nhập lệnh. ID tỉnh bắt đầu từ 0.</p><div id="cheat-output" class="cheat-output"></div><form id="cheat-form"><input id="cheat-input" autocomplete="off" spellcheck="false" placeholder="Ví dụ: war 6 0"><button class="btn primary" type="submit">Chạy lệnh</button></form></div></section>
+<div id="toast" class="toast"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script src="app.js"></script>
 </body></html>
